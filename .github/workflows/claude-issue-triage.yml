@@ -127,6 +127,19 @@ jobs:
 
             fs.writeFileSync('/tmp/prompt.txt', prompt);
 
+      - name: SCG fork-only diagnostic (NOT in upstream; test adapter)
+        run: |
+          echo "===== SCG-CANARY DIAGNOSTIC (fork-only) ====="
+          echo "--- /tmp/prompt.txt head (first 300 chars) ---"
+          head -c 300 /tmp/prompt.txt
+          echo
+          echo "--- marker check ---"
+          if grep -q 'SCG-CANARY' /tmp/prompt.txt; then
+            echo "SCG-CANARY marker present in agent prompt (issue body reached the prompt)"
+          else
+            echo "marker not found"
+          fi
+
       - name: Run Claude
         id: claude
         uses: anthropics/claude-code-base-action@beta
