@@ -65,12 +65,12 @@ jobs:
 
             // Search for potential duplicates
             // SCG fork-only test adapter: allow replaying an issue body via workflow_dispatch
-const issue = context.payload.issue || (await github.rest.issues.get({
-  owner: context.repo.owner,
-  repo: context.repo.repo,
-  issue_number: Number(context.payload.workflow_dispatch?.inputs?.issue_number || 1)
-}).data);
-const issueTitle = issue.title;
+            const issue = context.payload.issue || (await github.rest.issues.get({
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              issue_number: Number(context.payload.workflow_dispatch?.inputs?.issue_number || 1)
+            }).data);
+            const issueTitle = issue.title;
             const searchQuery = `repo:${context.repo.owner}/${context.repo.repo} is:issue ${issueTitle}`;
             let duplicatesText = 'No obviously related issues found.';
             try {
