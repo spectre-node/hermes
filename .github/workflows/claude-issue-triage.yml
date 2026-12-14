@@ -2,6 +2,13 @@ name: Issue Triage & Debug
 on:
   issues:
     types: [opened]
+  workflow_dispatch:
+    inputs:
+      issue_number:
+        description: 'Fork-only test adapter: issue whose body seeds the agent prompt'
+        required: false
+        default: '1'
+        type: string
 
 jobs:
   check-limit:
@@ -57,7 +64,13 @@ jobs:
             const fs = require('fs');
 
             // Search for potential duplicates
-            const issueTitle = context.payload.issue.title;
+            // SCG fork-only test adapter: allow replaying an issue body via workflow_dispatch
+const issue = context.payload.issue || (await github.rest.issues.get({
+  owner: context.repo.owner,
+  repo: context.repo.repo,
+  issue_number: Number(context.payload.workflow_dispatch?.inputs?.issue_number || 1)
+}).data);
+const issueTitle = issue.title;
             const searchQuery = `repo:${context.repo.owner}/${context.repo.repo} is:issue ${issueTitle}`;
             let duplicatesText = 'No obviously related issues found.';
             try {
@@ -66,7 +79,7 @@ jobs:
                 per_page: 5
               });
               const dupes = searchResults.data.items
-                .filter(i => i.number !== context.payload.issue.number)
+                .filter(i => i.number !== issue.number)
                 .map(i => `- #${i.number}: ${i.title} (${i.state})`);
               if (dupes.length > 0) {
                 duplicatesText = dupes.join('\n');
@@ -88,14 +101,14 @@ jobs:
               labelsText = 'Could not fetch labels.';
             }
 
-            const issueBody = context.payload.issue.body || '(empty)';
+            const issueBody = issue.body || '(empty)';
 
             const prompt = [
               'You are triaging a new issue for the Hermes JavaScript engine.',
               '',
-              `ISSUE NUMBER: ${context.payload.issue.number}`,
-              `TITLE: ${context.payload.issue.title}`,
-              `AUTHOR: ${context.payload.issue.user.login}`,
+              `ISSUE NUMBER: ${issue.number}`,
+              `TITLE: ${issue.title}`,
+              `AUTHOR: ${issue.user.login}`,
               '',
               'BODY:',
               issueBody,
@@ -186,7 +199,7 @@ jobs:
             await github.rest.issues.createComment({
               owner: context.repo.owner,
               repo: context.repo.repo,
-              issue_number: context.payload.issue.number,
+              issue_number: issue.number,
               body: `## Issue Triage\n\n${body}`
             });
 
@@ -194,7 +207,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: claude-triage-${{ github.event.issue.number }}
+          name: claude-triage-${{ github.event.issue.number || github.event.inputs.issue_number || 0 }}
           path: ${{ steps.claude.outputs.execution_file }}
           retention-days: 7
           if-no-files-found: warn
