@@ -68,8 +68,8 @@ jobs:
             const issue = context.payload.issue || (await github.rest.issues.get({
               owner: context.repo.owner,
               repo: context.repo.repo,
-              issue_number: Number(context.payload.workflow_dispatch?.inputs?.issue_number || 1)
-            }).data);
+              issue_number: Number(context.payload.inputs?.issue_number || 1)
+            })).data;
             const issueTitle = issue.title;
             const searchQuery = `repo:${context.repo.owner}/${context.repo.repo} is:issue ${issueTitle}`;
             let duplicatesText = 'No obviously related issues found.';
